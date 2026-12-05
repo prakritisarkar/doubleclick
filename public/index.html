@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DoubleClick - Student Records</title>
+  <meta name="description" content="Manage student records with a persistent CSV database.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='12' cy='16' r='4' fill='white'/%3E%3Ccircle cx='21' cy='16' r='4' fill='white' fill-opacity='.55'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/dashboard" aria-label="DoubleClick home">
+        <span class="brand-mark"><i></i><i></i></span>
+        <span class="brand-name">DoubleClick</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#/dashboard" data-nav="dashboard">
+          <svg viewBox="0 0 24 24"><path d="M4 13h7V4H4zm9 7h7V11h-7zM4 20h7v-5H4zM13 9h7V4h-7z"/></svg><span>Dashboard</span>
+        </a>
+        <a href="#/records" data-nav="records">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Records</span>
+        </a>
+        <a href="#/new" data-nav="new">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add student</span>
+        </a>
+      </nav>
+      <div class="sidebar-foot">
+        <a class="btn btn-ghost btn-block" href="/api/export" download>
+          <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Export CSV
+        </a>
+        <button class="btn btn-ghost btn-block" id="themeToggle" type="button">
+          <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><span id="themeLabel">Dark mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSub" class="muted"></p>
+        </div>
+        <a class="btn btn-primary top-cta" href="#/new">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add student
+        </a>
+      </header>
+
+      <main id="content">
+        <!-- DASHBOARD -->
+        <section class="view" id="view-dashboard" hidden>
+          <div class="stats" id="stats"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>Enrolments by subject</h2><span class="muted" id="chartNote"></span></div>
+              <div id="chart" class="chart"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Recently added</h2><a href="#/records" class="link">View all</a></div>
+              <ul class="recent" id="recent"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- RECORDS -->
+        <section class="view" id="view-records" hidden>
+          <div class="card">
+            <form class="filters" id="filters" autocomplete="off">
+              <label class="search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="search" id="fSearch" placeholder="Search name, subject or date" aria-label="Search records">
+              </label>
+              <select id="fSubject" aria-label="Filter by subject"><option value="">All subjects</option></select>
+              <label class="date-f">From <input type="date" id="fFrom" aria-label="From date"></label>
+              <label class="date-f">To <input type="date" id="fTo" aria-label="To date"></label>
+              <select id="fSort" aria-label="Sort">
+                <option value="createdAt:desc">Newest added</option>
+                <option value="createdAt:asc">Oldest added</option>
+                <option value="name:asc">Name A-Z</option>
+                <option value="name:desc">Name Z-A</option>
+                <option value="date:desc">Date (latest)</option>
+                <option value="date:asc">Date (earliest)</option>
+              </select>
+              <button type="button" class="btn btn-ghost" id="fReset">Reset</button>
+            </form>
+
+            <div class="table-wrap" id="tableWrap">
+              <table>
+                <thead><tr><th>Student</th><th>Date</th><th>Subjects</th><th class="right">Actions</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div id="tableState"></div>
+            <div class="pager" id="pager"></div>
+          </div>
+        </section>
+
+        <!-- ADD -->
+        <section class="view" id="view-new" hidden>
+          <div class="card form-card">
+            <div class="card-head"><h2>New student record</h2></div>
+            <form id="addForm" novalidate></form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Edit modal -->
+  <div class="modal" id="editModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="card-head"><h2 id="editTitle">Edit record</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <form id="editForm" novalidate></form>
+    </div>
+  </div>
+
+  <!-- Delete modal -->
+  <div class="modal" id="deleteModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card small" role="alertdialog" aria-modal="true" aria-labelledby="delTitle">
+      <h2 id="delTitle">Delete this record?</h2>
+      <p class="muted" id="delText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-danger" type="button" id="delConfirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="scrim" id="scrim" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
